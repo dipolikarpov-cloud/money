@@ -217,14 +217,93 @@ window.App.ui = window.App.ui || {};
       row.appendChild(categoryBadge(cat));
       row.appendChild(mid);
       row.appendChild(amt);
+      row.setAttribute('aria-haspopup', 'menu');
       row.addEventListener('click', function () {
+        if (row.dataset.longPressed) { delete row.dataset.longPressed; return; }
         entry.open({ type: t.t, tx: t });
+      });
+      bindLongPress(row, function () { txMenu(t); });
+      row.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        if (!row.dataset.longPressed) txMenu(t);
       });
       rows.appendChild(row);
     });
 
     section.appendChild(rows);
     return section;
+  }
+
+  // Long press (about half a second) on a row; a move or scroll cancels it.
+  function bindLongPress(el, onLong) {
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    function cancel() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      el.classList.remove('is-pressing');
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      cancel();
+      delete el.dataset.longPressed;
+      startX = e.clientX;
+      startY = e.clientY;
+      el.classList.add('is-pressing');
+      timer = setTimeout(function () {
+        timer = null;
+        el.classList.remove('is-pressing');
+        el.dataset.longPressed = '1';
+        if (navigator.vibrate) navigator.vibrate(10);
+        onLong();
+      }, 500);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (timer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) cancel();
+    });
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('pointerleave', cancel);
+  }
+
+  // Menu for one record: edit or delete.
+  function txMenu(t) {
+    const store = window.App.store;
+    const util = window.App.util;
+    const entry = window.App.screens.entry;
+    const cat = store.getCat(t.c);
+
+    const list = document.createElement('div');
+    list.className = 'tx-menu';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'row-btn';
+    edit.textContent = 'Изменить';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'row-btn destructive';
+    remove.textContent = 'Удалить';
+    list.append(edit, remove);
+
+    const sheet = openSheet({
+      title: (cat ? cat.n : '—') + ' · ' + util.displayMoney(t.a),
+      content: list,
+      actions: [{ label: 'Отмена', style: 'ghost' }]
+    });
+    edit.addEventListener('click', function () {
+      sheet.close();
+      entry.open({ type: t.t, tx: t });
+    });
+    remove.addEventListener('click', function () {
+      sheet.close();
+      confirm({
+        title: 'Удалить запись?',
+        message: 'Это действие нельзя отменить.',
+        confirmLabel: 'Удалить',
+        onConfirm: function () { store.deleteTx(t.id); }
+      });
+    });
+    return sheet;
   }
 
   function emptyState(title, message) {
@@ -756,6 +835,7 @@ window.App.ui = window.App.ui || {};
   ui.showToast = showToast;
   ui.openSheet = openSheet;
   ui.confirm = confirm;
+  ui.txMenu = txMenu;
   ui.recentList = recentList;
   ui.periodList = periodList;
   ui.renderCategoryChips = renderCategoryChips;
