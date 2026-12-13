@@ -840,6 +840,7 @@ window.App.ui = window.App.ui || {};
   ui.periodList = periodList;
   ui.renderCategoryChips = renderCategoryChips;
   ui.categorySheet = categorySheet;
+  ui.categoryBadge = categoryBadge;
   ui.openCategories = openCategories;
   ui.quickAdd = quickAdd;
   ui.pushScreen = pushScreen;

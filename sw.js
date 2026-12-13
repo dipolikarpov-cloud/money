@@ -1,6 +1,6 @@
 /* ExpenseTracker — service worker: works offline after the first visit.
    After changing ANY app file, bump VERSION so phones pick up the update. */
-const VERSION = 'et-2026-12-13-3';
+const VERSION = 'et-2026-12-13-4';
 const FILES = [
   './',
   "css/app.css",
