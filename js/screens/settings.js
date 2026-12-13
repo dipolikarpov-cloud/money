@@ -36,6 +36,89 @@ window.App.screens.settings = window.App.screens.settings || {};
       backupInfo()
     ]));
     bodyEl.appendChild(section('Данные', [deleteBtn()]));
+    bodyEl.appendChild(section('Скрытые категории', privacyRows()));
+  }
+
+  // iOS-style switch row; onChange(checked)
+  function switchRow(text, checked, onChange) {
+    const row = document.createElement('label');
+    row.className = 'settings-row privacy-switch-row';
+    const control = document.createElement('span');
+    control.className = 'stats-switch';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('role', 'switch');
+    input.checked = checked;
+    input.addEventListener('change', function () { onChange(input.checked); });
+    const track = document.createElement('span');
+    track.className = 'stats-switch-track';
+    track.setAttribute('aria-hidden', 'true');
+    control.append(input, track);
+    const label = document.createElement('span');
+    label.className = 'privacy-label';
+    label.append(text);
+    row.append(label, control);
+    return row;
+  }
+
+  // «Скрытые категории»: a switch + the list of categories it covers
+  function privacyRows() {
+    const on = store.privacyOn();
+    const data = store.load();
+    const count = data.cats.filter(function (c) { return c.p; }).length;
+    const rows = [switchRow('Режим скрытия', on, function (checked) { store.setPrivacy(checked); })];
+
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'settings-nav-row';
+    const label = document.createElement('span');
+    label.textContent = 'Выбрать категории';
+    const value = document.createElement('span');
+    value.className = 'row-chevron';
+    value.textContent = (on ? '' : (count ? count + ' ' : 'нет ')) + '›';
+    pick.append(label, value);
+    pick.disabled = on;
+    pick.addEventListener('click', openPrivacyPicker);
+    rows.push(pick);
+
+    const note = document.createElement('div');
+    note.className = 'settings-footnote';
+    note.textContent = on
+      ? 'Скрытие включено: выбранные категории показываются как «Другое». Чтобы изменить список, выключите скрытие.'
+      : 'Когда скрытие включено, траты и доходы выбранных категорий везде показываются как «Другое». Суммы и записи не меняются.';
+    rows.push(note);
+    return rows;
+  }
+
+  function openPrivacyPicker() {
+    const body = document.createElement('div');
+    body.className = 'privacy-picker';
+    [['e', 'Расходы'], ['i', 'Доходы']].forEach(function ([type, title]) {
+      const cats = store.getCats(type, { includeHidden: true, includePrivate: true });
+      if (!cats.length) return;
+      const h = document.createElement('div');
+      h.className = 'section-title';
+      h.textContent = title;
+      const group = document.createElement('div');
+      group.className = 'settings-section';
+      cats.forEach(function (cat) {
+        const name = document.createElement('span');
+        name.className = 'privacy-cat';
+        name.append(ui.categoryBadge(cat), document.createTextNode(cat.n));
+        const row = switchRow(name, !!cat.p, function (checked) {
+          store.updateCat(cat.id, { p: checked });
+        });
+        group.appendChild(row);
+      });
+      body.append(h, group);
+    });
+    if (!body.childNodes.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'Нет категорий';
+      body.appendChild(empty);
+    }
+    ui.openSheet({ title: 'Скрытые категории', content: body, actions: [{ label: 'Готово', style: 'primary' }] });
   }
 
   function section(title, rows) {
