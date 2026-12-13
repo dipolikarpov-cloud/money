@@ -1085,11 +1085,3 @@ input, select, textarea { font-size: max(16px, 1em); } /* <16px makes iOS Safari
   border: 0; border-radius: var(--r-field); background: var(--fill); color: var(--text); font: inherit;
 }
 .cloud-form .settings-footnote { border-top: 0; padding: var(--space-1) 0 0; }
-
-/* Скрытые категории */
-.privacy-switch-row { cursor: pointer; }
-.privacy-label { display: flex; align-items: center; min-width: 0; }
-.privacy-cat { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.privacy-cat .category-badge { width: 28px; height: 28px; flex: 0 0 28px; font-size: var(--fs-foot); }
-.privacy-picker .section-title { padding: var(--space-3) var(--space-1) var(--space-1); }
-.settings-nav-row:disabled { opacity: 0.45; cursor: default; }

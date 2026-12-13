@@ -154,7 +154,6 @@ window.App.store = window.App.store || {};
     if ('n' in patch) c.n = patch.n;
     if ('c' in patch) c.c = patch.c;
     if ('h' in patch) c.h = patch.h ? 1 : 0;
-    if ('p' in patch) { if (patch.p) c.p = 1; else delete c.p; }
     save();
   }
 
@@ -165,71 +164,22 @@ window.App.store = window.App.store || {};
 
   function deleteCat(id) {
     if (countCatUsage(id)) throw new Error('Category is in use');
-    if (!findById(data.cats, id)) return;
+    if (!getCat(id)) return;
     data.cats = data.cats.filter(function (cat) { return cat.id !== id; });
     save();
   }
 
-  // --- privacy mode («Скрытые категории») ---
-  // Categories with p:1 are shown as «Другое» while the mode is on. Only the
-  // display changes: records keep their real category. The on/off switch is
-  // per device (localStorage et.ui.priv), the category list is in the data.
-  const UI_KEY = 'et.ui';
-  const OTHER_COLOR = '#8E8E93';
-
-  function privacyOn() {
-    try { return JSON.parse(localStorage.getItem(UI_KEY) || '{}').priv === true; } catch (e) { return false; }
-  }
-
-  function setPrivacy(on) {
-    try {
-      const settings = JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {};
-      settings.priv = !!on;
-      localStorage.setItem(UI_KEY, JSON.stringify(settings));
-    } catch (e) {}
-    emit();
-  }
-
-  // the category masked records are shown under: an own visible «Другое» or a virtual one
-  function otherCat(type) {
-    const own = data.cats.find(function (c) {
-      return c.t === type && !c.p && c.n.trim().toLowerCase() === 'другое';
-    });
-    return own || { id: 'other-' + type, t: type, n: 'Другое', c: OTHER_COLOR, virtual: true };
-  }
-
-  function maskedIds() {
-    const ids = new Set();
-    if (!privacyOn()) return ids;
-    data.cats.forEach(function (c) { if (c.p) ids.add(c.id); });
-    return ids;
-  }
-
-  function maskTx(tx, ids) {
-    ids = ids || maskedIds();
-    if (!ids.has(tx.c)) return tx;
-    const shown = Object.assign({}, tx, { c: otherCat(tx.t).id });
-    delete shown.n; // a note could give the category away
-    return shown;
-  }
-
   function getCats(type, opts) {
     opts = opts || {};
-    const masked = opts.includePrivate ? new Set() : maskedIds();
     return data.cats.filter(function (c) {
       if (c.t !== type) return false;
       if (c.h && !opts.includeHidden) return false;
-      if (masked.has(c.id)) return false;
       return true;
     });
   }
 
-  // category as it should be displayed (private ones become «Другое» in privacy mode)
   function getCat(id) {
-    if (id === 'other-e' || id === 'other-i') return otherCat(id.slice(-1));
-    const c = findById(data.cats, id);
-    if (c && c.p && privacyOn()) return otherCat(c.t);
-    return c;
+    return findById(data.cats, id);
   }
 
   // --- recurring ---
@@ -286,15 +236,13 @@ window.App.store = window.App.store || {};
   }
 
   // --- queries ---
-  // records for display: categories masked in privacy mode
   function txInRange(type, from, to) {
-    const ids = maskedIds();
     return data.tx.filter(function (t) {
       if (t.t !== type) return false;
       if (from && t.d < from) return false;
       if (to && t.d > to) return false;
       return true;
-    }).map(function (t) { return maskTx(t, ids); });
+    });
   }
 
   function allTx() {
@@ -323,8 +271,5 @@ window.App.store = window.App.store || {};
   store.getRec = getRec;
   store.postRecurring = postRecurring;
   store.txInRange = txInRange;
-  store.privacyOn = privacyOn;
-  store.setPrivacy = setPrivacy;
-  store.maskTx = maskTx;
   store.allTx = allTx;
 })(window.App.store);

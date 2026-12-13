@@ -13,8 +13,7 @@ window.App.screens.entry = window.App.screens.entry || {};
   // opts: {type: 'e'|'i', tx?: existing transaction}
   function open(opts) {
     const type = opts.type;
-    // the list passes a display copy (category may be masked): edit the real record
-    const tx = opts.tx ? (store.getTx(opts.tx.id) || opts.tx) : null;
+    const tx = opts.tx || null;
 
     const form = document.createElement('div');
     form.className = 'entry-form';
