@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+  <script>
+    /* Показывает ошибки JS прямо на экране, чтобы вместо белого экрана было видно причину. */
+    (function () {
+      function show(msg) {
+        var box = document.getElementById('jsErrors');
+        if (!box) {
+          box = document.createElement('pre');
+          box.id = 'jsErrors';
+          box.style.cssText = 'position:fixed;left:8px;right:8px;top:50px;z-index:99999;max-height:60vh;overflow:auto;' +
+            'margin:0;padding:10px;background:#fff0f0;color:#b00020;border:1px solid #b00020;border-radius:10px;' +
+            'font:12px/1.4 -apple-system,monospace;white-space:pre-wrap;';
+          (document.body || document.documentElement).appendChild(box);
+        }
+        box.textContent += msg + '\n';
+      }
+      window.addEventListener('error', function (e) {
+        var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+        show('Ошибка: ' + (e.message || 'файл не загрузился') + where);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        show('Ошибка: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Расходы</title>

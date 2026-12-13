@@ -1,6 +1,6 @@
 /* ExpenseTracker — service worker: works offline after the first visit.
    After changing ANY app file, bump VERSION so phones pick up the update. */
-const VERSION = 'et-2026-12-13-2';
+const VERSION = 'et-2026-12-13-3';
 const FILES = [
   './',
   "css/app.css",
@@ -39,7 +39,8 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(req).then(function (res) {
+  // no-cache: always ask the server (GitHub Pages caches files for 10 min otherwise)
+  event.respondWith(fetch(req.url, { cache: 'no-cache' }).then(function (res) {
     if (res && res.ok) {
       const copy = res.clone();
       caches.open(VERSION).then(function (cache) { cache.put(req, copy); });
